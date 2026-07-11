@@ -1,5 +1,10 @@
-# Visual Studio
 .vs/
-# Virtual environments
+.idea/
+.vscode/
 venv/
-.venv/
+__pycache__/
+*.pyc
+*.log
+test_result.jpg
+*.pt
+.DS_Store
