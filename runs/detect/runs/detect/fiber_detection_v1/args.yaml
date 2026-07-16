@@ -1,8 +1,8 @@
 task: detect
 mode: train
-model: yolov8n.pt
+model: yolov8m.pt
 data: ../data/data.yaml
-epochs: 60
+epochs: 30
 time: null
 patience: 20
 batch: 8

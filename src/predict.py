@@ -2,7 +2,7 @@
 
 
 def main():
-    model = YOLO("../runs/detect/runs/detect/fiber_detection_v1/weights/last.pt")
+    model = YOLO("../runs/detect/runs/detect/fiber_detection_v1/weights/best.pt")
 
     results = model.predict(
     source="test.jpg",    

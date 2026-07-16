@@ -58,7 +58,7 @@ def upload():
         for box in result.boxes:
             cls_id = int(box.cls[0])
             label = model.names[cls_id]
-            conf = 0.2
+            conf = float(box.conf[0])
             detections.append({"label": label, "confidence": conf})
 
     return jsonify({

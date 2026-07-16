@@ -2,7 +2,7 @@
 
 def main():
     # Загружаем предобученную модель
-    model = YOLO("yolov8n.pt")   
+    model = YOLO("yolov8m.pt")   
 
     # Обучение модели
     model.train(
@@ -10,14 +10,14 @@ def main():
         data="../data/data.yaml",                 
         
         # Основные параметры
-        epochs=60,                           
+        epochs=30,                           
         imgsz=640,
         batch=8,                             
         workers=4,                          
         device="cpu",                       
         
         # Оптимизатор
-        optimizer="auto",                    
+        optimizer="AdamW",                    
         lr0=0.01,
         weight_decay=0.0005,
         
@@ -39,7 +39,7 @@ def main():
         perspective=0.0,
         mixup=0.0,
         copy_paste=0.0,
-        mosaic=0.3,                          
+        mosaic=0.0,                          
         
         # Сохранение
         project="runs/detect",
