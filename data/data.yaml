@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../val/images
+test: ../test/images
+
+nc: 4
+names: ['broken_fibers', 'fuzz', 'knot', 'thinning']
+
+roboflow:
+  workspace: portplays-workspace
+  project: fibers-7wths
+  version: dataset
+  license: Private
+  url: https://app.roboflow.com/portplays-workspace/fibers-7wths/dataset

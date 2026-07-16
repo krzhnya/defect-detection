@@ -1,0 +1,339 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Дефекты волокон – детекция</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <span class="brand-icon">🧪</span>
+                <div>
+                    <h1>Детекция дефектов</h1>
+                    <span class="brand-sub">химические волокна · YOLOv8</span>
+                </div>
+            </div>
+            <div class="header-stats">
+                <span class="stat-badge" id="statBadge">Готов к работе</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-grid">
+
+        <!-- UPLOAD CARD -->
+        <section class="card upload-card" id="uploadCard">
+            <div class="card-header">
+                <h2>Загрузите изображение</h2>
+                <p class="card-hint">Поддерживаются JPG, PNG, WebP</p>
+            </div>
+
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-content">
+                        <div class="drop-icon">📤</div>
+                        <p class="drop-text">Перетащите сюда файл или <span class="drop-link">выберите на диске</span></p>
+                        <p class="drop-hint">Максимальный размер: 10 МБ</p>
+                    </div>
+                    <input type="file" name="image" id="fileInput" accept="image/*" required />
+                </div>
+
+                <div class="preview-container" id="previewContainer" style="display:none;">
+                    <div class="preview-image-wrapper">
+                        <img id="previewImage" src="#" alt="Предпросмотр" />
+                        <button type="button" class="btn-remove" id="removeFileBtn" title="Удалить файл">✕</button>
+                    </div>
+                    <div class="preview-info">
+                        <span id="fileNameDisplay"></span>
+                        <span id="fileSizeDisplay"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                        <span class="btn-icon">🔍</span> Запустить детекцию
+                    </button>
+                    <button type="button" class="btn btn-outline" id="resetBtn">
+                        Очистить
+                    </button>
+                </div>
+            </form>
+
+            <!-- Loading overlay inside card -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <p class="loading-text">Анализируем изображение…</p>
+                <p class="loading-sub">Это может занять несколько секунд</p>
+            </div>
+        </section>
+
+        <!-- RESULTS CARD -->
+        <section class="card results-card" id="resultsCard" style="display:none;">
+            <div class="card-header results-header">
+                <h2>Результаты детекции</h2>
+                <span class="badge-count" id="detectionCount">0</span>
+            </div>
+
+            <!-- Image comparison -->
+            <div class="comparison-grid">
+                <div class="comparison-item">
+                    <p class="comparison-label">Оригинал</p>
+                    <div class="comparison-image-wrap">
+                        <img id="originalImage" src="#" alt="Оригинал" />
+                    </div>
+                </div>
+                <div class="comparison-item">
+                    <p class="comparison-label">Результат</p>
+                    <div class="comparison-image-wrap result-wrap">
+                        <img id="resultImage" src="#" alt="Результат детекции" />
+                        <a id="downloadLink" class="btn-download" download>⬇ Скачать</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detections list -->
+            <div class="detections-section">
+                <h3>Обнаруженные дефекты</h3>
+                <div id="detectionsList" class="detections-list">
+                </div>
+                <div id="noDetections" class="no-detections" style="display:none;">
+                    <span class="no-detect-icon">✅</span>
+                    <p>Дефектов не обнаружено</p>
+                    <span class="no-detect-sub">Изображение соответствует норме</span>
+                </div>
+            </div>
+
+            <div class="results-actions">
+                <button type="button" class="btn btn-outline" id="newAnalysisBtn">+ Новый анализ</button>
+            </div>
+        </section>
+
+        <!-- ERROR / INFO -->
+        <div id="errorMessage" class="error-message" style="display:none;"></div>
+
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            <p>Детекция дефектов химических волокон &bull; YOLOv8 &bull; Flask</p>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // DOM refs
+            const form = document.getElementById('uploadForm');
+            const fileInput = document.getElementById('fileInput');
+            const dropZone = document.getElementById('dropZone');
+            const previewContainer = document.getElementById('previewContainer');
+            const previewImage = document.getElementById('previewImage');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+            const submitBtn = document.getElementById('submitBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const removeFileBtn = document.getElementById('removeFileBtn');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const resultsCard = document.getElementById('resultsCard');
+            const originalImage = document.getElementById('originalImage');
+            const resultImage = document.getElementById('resultImage');
+            const downloadLink = document.getElementById('downloadLink');
+            const detectionsList = document.getElementById('detectionsList');
+            const noDetections = document.getElementById('noDetections');
+            const detectionCount = document.getElementById('detectionCount');
+            const newAnalysisBtn = document.getElementById('newAnalysisBtn');
+            const errorMessage = document.getElementById('errorMessage');
+            const statBadge = document.getElementById('statBadge');
+
+            let currentFile = null;
+            let isProcessing = false;
+
+            // --- helpers ---
+            function formatFileSize(bytes) {
+                if (bytes < 1024) return bytes + ' Б';
+                if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' КБ';
+                return (bytes / 1048576).toFixed(1) + ' МБ';
+            }
+
+            function showError(msg) {
+                errorMessage.textContent = msg;
+                errorMessage.style.display = 'block';
+                setTimeout(() => { errorMessage.style.display = 'none'; }, 6000);
+            }
+
+            function setStat(text, isActive = true) {
+                statBadge.textContent = text;
+                statBadge.style.background = isActive ? 'rgba(77, 107, 254, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+                statBadge.style.color = isActive ? '#4d6bfe' : '#dc2626';
+            }
+
+            // --- file handling ---
+            function handleFile(file) {
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    showError('Пожалуйста, загрузите изображение (JPG, PNG, WebP)');
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    showError('Файл слишком большой. Максимум 10 МБ.');
+                    return;
+                }
+
+                currentFile = file;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewImage.src = e.target.result;
+                    previewContainer.style.display = 'flex';
+                    fileNameDisplay.textContent = file.name;
+                    fileSizeDisplay.textContent = formatFileSize(file.size);
+                    submitBtn.disabled = false;
+                    dropZone.classList.add('has-file');
+                    setStat('Файл загружен');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function resetUpload() {
+                currentFile = null;
+                fileInput.value = '';
+                previewContainer.style.display = 'none';
+                previewImage.src = '#';
+                submitBtn.disabled = true;
+                dropZone.classList.remove('has-file');
+                setStat('Готов к работе');
+                resultsCard.style.display = 'none';
+                loadingOverlay.classList.remove('active');
+                isProcessing = false;
+                detectionsList.innerHTML = '';
+                noDetections.style.display = 'none';
+                form.reset();
+            }
+
+            // --- drag & drop ---
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length) handleFile(files[0]);
+            });
+
+            dropZone.querySelector('.drop-link').addEventListener('click', (e) => {
+                e.stopPropagation();
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length) handleFile(fileInput.files[0]);
+            });
+
+            removeFileBtn.addEventListener('click', resetUpload);
+            resetBtn.addEventListener('click', resetUpload);
+
+            // --- submit via fetch ---
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!currentFile || isProcessing) return;
+
+                isProcessing = true;
+                submitBtn.disabled = true;
+                loadingOverlay.classList.add('active');
+                setStat('Обработка…', true);
+
+                const formData = new FormData();
+                formData.append('image', currentFile);
+
+                try {
+                    const response = await fetch('/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const text = await response.text();
+                        throw new Error(text || 'Ошибка сервера');
+                    }
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+
+                    displayResults(data);
+
+                } catch (err) {
+                    showError('Ошибка: ' + err.message);
+                    setStat('Ошибка', false);
+                } finally {
+                    loadingOverlay.classList.remove('active');
+                    isProcessing = false;
+                    submitBtn.disabled = false;
+                }
+            });
+
+            // --- display results ---
+            function displayResults(data) {
+                originalImage.src = data.original_url || '/static/uploads/' + data.original;
+                resultImage.src = data.result_url || '/static/results/' + data.result;
+                downloadLink.href = resultImage.src;
+
+                const dets = data.detections || [];
+                const count = dets.length;
+
+                detectionCount.textContent = count;
+
+                detectionsList.innerHTML = '';
+                if (count === 0) {
+                    noDetections.style.display = 'block';
+                } else {
+                    noDetections.style.display = 'none';
+                    dets.forEach((d, idx) => {
+                        const pct = Math.round(d.confidence * 100);
+                        const item = document.createElement('div');
+                        item.className = 'detection-item';
+                        item.innerHTML = `
+                                <span class="detect-index">#${idx + 1}</span>
+                                <span class="detect-label">${d.label}</span>
+                                <div class="detect-bar-wrap">
+                                    <div class="detect-bar" style="width: ${pct}%; background: ${pct > 70 ? '#22c55e' : pct > 40 ? '#eab308' : '#ef4444'};"></div>
+                                </div>
+                                <span class="detect-conf">${pct}%</span>
+                            `;
+                        detectionsList.appendChild(item);
+                    });
+                }
+
+                resultsCard.style.display = 'block';
+                resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setStat(`Обнаружено ${count} дефектов`);
+            }
+
+            // --- new analysis ---
+            newAnalysisBtn.addEventListener('click', () => {
+                resetUpload();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // --- init ---
+            resetUpload();
+
+        })();
+    </script>
+
+</body>
+</html>

@@ -2,13 +2,15 @@
 
 
 def main():
-    model = YOLO("runs/detect/runs/coco8_test-2/weights/best.pt")
+    model = YOLO("../runs/detect/runs/detect/fiber_detection_v1/weights/last.pt")
 
     results = model.predict(
-        source="test.jpg",
-        conf=0.25,
-        save=True
-    )
+    source="test.jpg",    
+    conf=0.1,             
+    iou=0.45,
+    save=True,
+    show=True             
+)
 
     for result in results:
         print(f"Найдено объектов: {len(result.boxes)}")
