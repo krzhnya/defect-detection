@@ -1,53 +1,36 @@
 ﻿from ultralytics import YOLO
 
 def main():
-    # Загружаем предобученную модель
-    model = YOLO("yolov8m.pt")   
+    # Продолжаем от последней модели
+    model = YOLO("../runs/detect/fiber_detection_v2/weights/best.pt")   # или best.pt # поменяй на свою последнюю папку
 
-    # Обучение модели
     model.train(
-        
-        data="../data/data.yaml",                 
-        
-        # Основные параметры
-        epochs=30,                           
+        data="../data/data.yaml",
+        epochs=100,                   # больше эпох
         imgsz=640,
-        batch=8,                             
-        workers=4,                          
-        device="cpu",                       
+        batch=6,
+        workers=4,
+        device="cpu",
         
-        # Оптимизатор
-        optimizer="AdamW",                    
-        lr0=0.01,
-        weight_decay=0.0005,
+        optimizer="auto",
+        lr0=0.005,                    # маленький learning rate
+        patience=50,                  # чтобы не переобучалась слишком рано
         
-        # Early stopping
-        patience=20,
-        
-        # Аугментации 
+        # Аугментации
         fliplr=0.5,
-        flipud=0.0,
-        degrees=10.0,                       
+        degrees=6.0,
         translate=0.1,
-        scale=0.5,
+        scale=0.35,
         hsv_h=0.015,
-        hsv_s=0.7,
+        hsv_s=0.55,
         hsv_v=0.4,
+        mosaic=0.2,
+        mixup=0.08,
         
-        # Отключаем остальные
-        shear=0.0,
-        perspective=0.0,
-        mixup=0.0,
-        copy_paste=0.0,
-        mosaic=0.0,                          
-        
-        # Сохранение
-        project="runs/detect",
-        name="fiber_detection_v1",
+        name="fiber_detection_v3",
         exist_ok=True,
-        save=True,
         plots=True,
-        verbose=True
+        save=True
     )
 
 if __name__ == "__main__":

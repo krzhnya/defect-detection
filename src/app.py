@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-model = YOLO("../runs/detect/runs/detect/fiber_detection_v1/weights/best.pt")
+model = YOLO("../runs/detect/fiber_detection_v3/weights/best.pt")
 
 UPLOAD_FOLDER = "static/uploads"
 RESULT_FOLDER = "static/results"
@@ -26,33 +26,37 @@ def index():
 def upload():
     if 'image' not in request.files:
         return jsonify({"error": "Файл не передан"}), 400
-
+    
     file = request.files['image']
     if file.filename == '':
         return jsonify({"error": "Файл не выбран"}), 400
-
     if not allowed_file(file.filename):
         return jsonify({"error": "Недопустимый формат файла"}), 400
-
+    
     filename = secure_filename(file.filename)
     upload_path = os.path.join(UPLOAD_FOLDER, filename)
     file.save(upload_path)
-
+    
     try:
-        results = model.predict(source=upload_path, save=False, verbose=False)
+        results = model.predict(
+            source=upload_path, 
+            save=False, 
+            verbose=False,
+            conf=0.1,      # Порог уверенности
+            iou=0.45       # Порог подавления пересекающихся боксов
+        )
     except Exception as e:
         return jsonify({"error": f"Ошибка модели: {str(e)}"}), 500
-
+    
     result = results[0]
-    img_with_boxes = result.plot() 
-
+    img_with_boxes = result.plot()
+    
     base, ext = os.path.splitext(filename)
     result_filename = f"{base}_result{ext}"
     result_path = os.path.join(RESULT_FOLDER, result_filename)
-
-    
+   
     cv2.imwrite(result_path, img_with_boxes)
-
+    
     detections = []
     if result.boxes is not None:
         for box in result.boxes:
@@ -60,7 +64,7 @@ def upload():
             label = model.names[cls_id]
             conf = float(box.conf[0])
             detections.append({"label": label, "confidence": conf})
-
+    
     return jsonify({
         "original": filename,
         "result": result_filename,
@@ -68,6 +72,7 @@ def upload():
         "result_url": f"/static/results/{result_filename}",
         "detections": detections
     })
+   
 
 @app.route('/static/uploads/<filename>')
 def uploaded_file(filename):
